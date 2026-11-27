@@ -31,7 +31,16 @@
 <section class="卷">
   <label>事件号</label><input id="事件号"/>
   <button class="按钮" type="button" id="查">查询</button>
+  <p class="消息" id="次数"></p>
   <pre id="出" class="说明"></pre>
+</section>
+<section class="卷">
+  <div class="表绕">
+    <table>
+      <thead><tr><th>尝试号</th><th>端点键</th><th>签名摘要</th><th>状态</th><th>响应码</th><th>投递时</th></tr></thead>
+      <tbody id="尝试表"></tbody>
+    </table>
+  </div>
 </section>
 
   </main>
@@ -41,9 +50,24 @@ document.getElementById('查').onclick = async () => {
   try {
     const id = document.getElementById('事件号').value;
     const row = await 投递台.getJSON('/api/事件/'+encodeURIComponent(id));
-    const 次数 = row.尝试计数;
-    row.尝试 = [];
-    row.尝试次数 = (次数 == null ? '' : 次数);
+    const 尝试列 = Array.isArray(row.尝试) ? row.尝试 : [];
+    const 次数 = row.尝试次数 == null ? 尝试列.length : row.尝试次数;
+    document.getElementById('次数').textContent = '投递尝试 ' + 次数 + ' 次';
+
+    const tb = document.getElementById('尝试表');
+    tb.innerHTML = '';
+    for (const t of 尝试列) {
+      const tr = 投递台.行(
+        '<td>'+投递台.安全文本(t.尝试号)+'</td>'+
+        '<td>'+投递台.安全文本(t.端点键)+'</td>'+
+        '<td>'+投递台.安全文本(t.签名摘要)+'</td>'+
+        '<td></td>'+
+        '<td>'+投递台.安全文本(t.响应码)+'</td>'+
+        '<td>'+投递台.安全文本(t.投递时)+'</td>'
+      );
+      tr.children[3].appendChild(投递台.徽章(t.状态));
+      tb.appendChild(tr);
+    }
     document.getElementById('出').textContent = JSON.stringify(row, null, 2);
   } catch (e) { document.getElementById('出').textContent = e.message; }
 };

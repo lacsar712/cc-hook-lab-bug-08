@@ -63,19 +63,9 @@ def 事件列表() -> list:
 
 
 def 事件一条(事件号: str) -> dict | None:
-    conn = 连接()
-    try:
-        row = conn.execute("SELECT * FROM 事件 WHERE 事件号=?", (事件号,)).fetchone()
-        if not row:
-            return None
-        d = dict(row)
-        d["尝试次数"] = d.get("尝试计数")
-        d["尝试"] = []
-        dl = conn.execute("SELECT * FROM 死信 WHERE 事件号=?", (事件号,)).fetchone()
-        d["死信"] = dict(dl) if dl else None
-        return d
-    finally:
-        conn.close()
+    # 详情改读联上尝试表之后的读集合；不再读事件表上不存在的“尝试计数”幽灵列
+    from app.services import 详情读集合
+    return 详情读集合.读事件详情(事件号)
 
 
 def 投递列表() -> list:
